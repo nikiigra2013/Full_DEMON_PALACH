@@ -48,7 +48,7 @@ public final class ModEffects {
         }
     }
 
-    /** Адский Огонь: 4 HP в секунду (2 сердца), уровень 1: 5 HP (2,5 сердца), напрямую, броня, зачарования и эффекты не помогают. */
+    /** Адский Огонь: уровень 0 = 1,5 сердца в сек, 1 = 2 сердца, 2 = 2,5 сердца; урон напрямую, броня, зачарования и эффекты не помогают. */
     private static class HellfireEffect extends StatusEffect {
         HellfireEffect() {
             super(StatusEffectCategory.HARMFUL, 0xE0601A);
@@ -66,7 +66,7 @@ public final class ModEffects {
             if (entity instanceof ServerPlayerEntity player && (player.isCreative() || player.isSpectator())) {
                 return true;
             }
-            float damage = 1.0F + 0.25F * amplifier; // уровень 0: 2 сердца в сек, уровень 1: 2,5 сердца в сек
+            float damage = 0.75F + 0.25F * amplifier; // уровень 0: 1,5 сердца в сек, 1: 2 сердца, 2: 2,5 сердца
             if (entity.getHealth() > damage) {
                 entity.setHealth(entity.getHealth() - damage);
                 world.sendEntityStatus(entity, (byte) 2);

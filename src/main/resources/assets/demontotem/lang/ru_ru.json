@@ -49,7 +49,7 @@
   "item.demontotem.demon_trident": "Трезубец Демона",
   "tooltip.demontotem.demon_trident.1": "Урон 10. Критический удар вызывает Адский Огонь (2 сердца в сек, 2 сек)",
   "tooltip.demontotem.demon_trident.2": "ПКМ: бросок до 12 блоков, потом ты прилетаешь к трезубцу",
-  "tooltip.demontotem.demon_trident.3": "Попавшему: Слабость 5 сек, Адский Огонь 2 сек, отбрасывание",
+  "tooltip.demontotem.demon_trident.3": "Попавшему: Слабость 5 сек, Адский Огонь 2 сек (1,5 сердца в сек), отбрасывание",
   "tooltip.demontotem.demon_trident.4": "Перезарядка броска 10 сек",
   "enchantment.demontotem.trishula": "Тришула",
   "effect.demontotem.hellfire": "Адский Огонь"

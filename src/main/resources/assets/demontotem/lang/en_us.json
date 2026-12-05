@@ -49,7 +49,7 @@
   "item.demontotem.demon_trident": "Demon's Trident",
   "tooltip.demontotem.demon_trident.1": "Damage 10. A critical hit causes Hellfire (2 hearts per second, 2 s)",
   "tooltip.demontotem.demon_trident.2": "Right click: throw up to 12 blocks, then you fly to the trident",
-  "tooltip.demontotem.demon_trident.3": "Target hit: Weakness 5 s, Hellfire 2 s, knockback",
+  "tooltip.demontotem.demon_trident.3": "Target hit: Weakness 5 s, Hellfire 2 s (1.5 hearts per second), knockback",
   "tooltip.demontotem.demon_trident.4": "Throw cooldown 10 s",
   "enchantment.demontotem.trishula": "Trishula",
   "effect.demontotem.hellfire": "Hellfire"

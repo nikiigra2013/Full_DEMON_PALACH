@@ -241,9 +241,16 @@ public final class DemonTrident {
         return 40;
     }
 
-    /** Уровень эффекта: 0 = 2 сердца в сек, 1 = 2,5 сердца в сек (Ад II, III и V). */
+    /** Критический удар: уровень 1 = 2 сердца в сек (без Ада, Ад I и IV), уровень 2 = 2,5 сердца в сек (Ад II, III и V). */
     private static int hellfireAmp(int hell) {
-        return (hell == 2 || hell == 3 || hell >= 5) ? 1 : 0;
+        return (hell == 2 || hell == 3 || hell >= 5) ? 2 : 1;
+    }
+
+    /** Попадание броском: без Ада и Ад I-III 1,5 сердца в сек (уровень 0), Ад IV 2 сердца, Ад V 2,5 сердца. */
+    private static int thrownFireAmp(int hell) {
+        if (hell >= 5) return 2;
+        if (hell == 4) return 1;
+        return 0;
     }
 
     private static void hold(ServerPlayerEntity player, RegistryEntry<EntityAttribute> attribute, Identifier id,
@@ -522,7 +529,7 @@ public final class DemonTrident {
                 debuffTicks = 80;
             }
             victim.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, weaknessTicks, weaknessAmp));
-            victim.addStatusEffect(new StatusEffectInstance(ModEffects.HELLFIRE, thrownFireTicks, hellfireAmp(hell)));
+            victim.addStatusEffect(new StatusEffectInstance(ModEffects.HELLFIRE, thrownFireTicks, thrownFireAmp(hell)));
             if (debuffTicks > 0) {
                 TimedModifiers.add(victim, EntityAttributes.MOVEMENT_SPEED, THROW_SLOW, -0.20, MUL, debuffTicks);
                 TimedModifiers.add(victim, EntityAttributes.JUMP_STRENGTH, THROW_JUMP, -0.20, MUL, debuffTicks);
@@ -547,7 +554,7 @@ public final class DemonTrident {
             if (e.squaredDistanceTo(pos.x, pos.y, pos.z) > 16.0) continue;
             e.damage(world, world.getDamageSources().playerAttack(owner), 6.0F); // 3 сердца
             if (e.isAlive()) {
-                e.addStatusEffect(new StatusEffectInstance(ModEffects.HELLFIRE, 100, 1));
+                e.addStatusEffect(new StatusEffectInstance(ModEffects.HELLFIRE, 100, 2));
             }
         }
     }
