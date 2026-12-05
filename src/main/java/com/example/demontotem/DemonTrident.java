@@ -67,7 +67,6 @@ public final class DemonTrident {
     // ====== НАСТРОЙКИ ======
     private static final double DAMAGE = 10.0;                // урон в ближнем бою (с Остротой растёт как у мечей)
     private static final double ATTACK_SPEED_MOD = -2.9;      // как у обычного трезубца
-    private static final int HELLFIRE_TICKS = 60;             // Адский Огонь 3 сек
     private static final int HELLFIRE_COOLDOWN_TICKS = 28;    // перезарядка эффекта 1,4 сек
     private static final float THROW_SPEED = 2.5F;
     private static final double RANGE = 12.0;                 // дальность броска
@@ -84,6 +83,7 @@ public final class DemonTrident {
     private static final double GRAB_THROW_VERTICAL = 0.45;
     private static final float GRAB_NO_THROW_PITCH = 25.0F;   // если смотришь вниз сильнее, игрок просто отпускается
     private static final int WALL_WATCH_TICKS = 30;
+    private static final int GRAB_COOLDOWN_TICKS = 200;       // захват можно раз в 10 сек
     // =======================
 
     private static final Identifier TRIDENT_SLOW = Identifier.of(MOD_ID, "trident_slow");
@@ -99,6 +99,7 @@ public final class DemonTrident {
 
     private static final Map<UUID, Long> HELLFIRE_CD = new HashMap<>();
     private static final Map<UUID, Long> DOUBLE_WINDOW = new HashMap<>();
+    private static final Map<UUID, Long> GRAB_CD = new HashMap<>();
 
     private static final class Flight {
         final ServerWorld world;
@@ -210,6 +211,7 @@ public final class DemonTrident {
         ServerLifecycleEvents.SERVER_STOPPED.register(stopped -> {
             HELLFIRE_CD.clear();
             DOUBLE_WINDOW.clear();
+            GRAB_CD.clear();
             FLIGHTS.clear();
             ARRIVALS.clear();
             GRAB_HITS.clear();
@@ -229,11 +231,19 @@ public final class DemonTrident {
         return l > 0 ? 1.0F + 0.5F * (l - 1) : 0.0F;
     }
 
-    private static int hellfireExtension(int hell) {
-        if (hell >= 5) return 90;  // +4,5 сек
-        if (hell == 4) return 80;  // +4 сек
-        if (hell >= 2) return 70;  // +3,5 сек
-        return 0;
+    /**
+     * Адский Огонь при критическом ударе, длительность в тиках:
+     * без Ада 2 сек, Ад I 2,5 сек, Ад II и III 2 сек, Ад IV и V 3 сек.
+     */
+    private static int hellfireTicks(int hell) {
+        if (hell >= 4) return 60;
+        if (hell == 1) return 50;
+        return 40;
+    }
+
+    /** Уровень эффекта: 0 = 2 сердца в сек, 1 = 2,5 сердца в сек (Ад II, III и V). */
+    private static int hellfireAmp(int hell) {
+        return (hell == 2 || hell == 3 || hell >= 5) ? 1 : 0;
     }
 
     private static void hold(ServerPlayerEntity player, RegistryEntry<EntityAttribute> attribute, Identifier id,
@@ -306,7 +316,7 @@ public final class DemonTrident {
             if (cd == null || cd <= now) {
                 HELLFIRE_CD.put(attacker.getUuid(), now + HELLFIRE_COOLDOWN_TICKS);
                 target.addStatusEffect(new StatusEffectInstance(ModEffects.HELLFIRE,
-                        HELLFIRE_TICKS + hellfireExtension(hell), 0));
+                        hellfireTicks(hell), hellfireAmp(hell)));
             }
             if (hell >= 5) {
                 flat += 8.0; // +4 сердца
@@ -336,9 +346,20 @@ public final class DemonTrident {
     // ============ захват (Тришула) ============
 
     private static void trackGrab(ServerPlayerEntity attacker, LivingEntity target, long now) {
+        // оба удара должны быть нанесены в приседе
+        if (!attacker.isSneaking()) {
+            GRAB_HITS.remove(attacker.getUuid());
+            return;
+        }
+        // захват работает раз в 10 сек
+        Long cooldown = GRAB_CD.get(attacker.getUuid());
+        if (cooldown != null && cooldown > now) {
+            return;
+        }
         GrabHit prev = GRAB_HITS.get(attacker.getUuid());
         if (prev != null && prev.victim().equals(target.getUuid()) && now - prev.first() <= GRAB_WINDOW) {
             GRAB_HITS.remove(attacker.getUuid());
+            GRAB_CD.put(attacker.getUuid(), now + GRAB_COOLDOWN_TICKS);
             ServerWorld world = WeaponEnchants.worldOf(target);
             if (world != null) {
                 GRABS.add(new Grab(world, attacker.getUuid(), target, now + GRAB_HOLD_TICKS));
@@ -487,21 +508,21 @@ public final class DemonTrident {
         if (victim.isAlive()) {
             int weaknessTicks = 100;
             int weaknessAmp = 0;
-            int hellfireTicks = 40;
+            int thrownFireTicks = 40;
             int debuffTicks = 0;
             if (hell >= 5) {
                 weaknessTicks = 100;
                 weaknessAmp = 1;
-                hellfireTicks = 100;
+                thrownFireTicks = 100;
                 debuffTicks = 100;
             } else if (hell == 4) {
                 weaknessTicks = 80;
                 weaknessAmp = 1;
-                hellfireTicks = 80;
+                thrownFireTicks = 80;
                 debuffTicks = 80;
             }
             victim.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, weaknessTicks, weaknessAmp));
-            victim.addStatusEffect(new StatusEffectInstance(ModEffects.HELLFIRE, hellfireTicks, 0));
+            victim.addStatusEffect(new StatusEffectInstance(ModEffects.HELLFIRE, thrownFireTicks, hellfireAmp(hell)));
             if (debuffTicks > 0) {
                 TimedModifiers.add(victim, EntityAttributes.MOVEMENT_SPEED, THROW_SLOW, -0.20, MUL, debuffTicks);
                 TimedModifiers.add(victim, EntityAttributes.JUMP_STRENGTH, THROW_JUMP, -0.20, MUL, debuffTicks);
@@ -526,7 +547,7 @@ public final class DemonTrident {
             if (e.squaredDistanceTo(pos.x, pos.y, pos.z) > 16.0) continue;
             e.damage(world, world.getDamageSources().playerAttack(owner), 6.0F); // 3 сердца
             if (e.isAlive()) {
-                e.addStatusEffect(new StatusEffectInstance(ModEffects.HELLFIRE, 100, 0));
+                e.addStatusEffect(new StatusEffectInstance(ModEffects.HELLFIRE, 100, 1));
             }
         }
     }
@@ -592,6 +613,7 @@ public final class DemonTrident {
             }
         }
         HELLFIRE_CD.values().removeIf(until -> until < now);
+        GRAB_CD.values().removeIf(until -> until < now);
         GRAB_HITS.values().removeIf(g -> now - g.first() > GRAB_WINDOW);
 
         tickFlights(server);

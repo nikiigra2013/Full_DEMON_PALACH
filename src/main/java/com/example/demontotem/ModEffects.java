@@ -48,7 +48,7 @@ public final class ModEffects {
         }
     }
 
-    /** Адский Огонь: 5 HP в секунду (2,5 сердца) напрямую, броня, зачарования и эффекты не помогают. */
+    /** Адский Огонь: 4 HP в секунду (2 сердца), уровень 1: 5 HP (2,5 сердца), напрямую, броня, зачарования и эффекты не помогают. */
     private static class HellfireEffect extends StatusEffect {
         HellfireEffect() {
             super(StatusEffectCategory.HARMFUL, 0xE0601A);
@@ -56,7 +56,7 @@ public final class ModEffects {
 
         @Override
         public boolean canApplyUpdateEffect(int duration, int amplifier) {
-            return duration % 5 == 0; // 4 раза в секунду по 1,25 HP = 5 HP в секунду
+            return duration % 5 == 0; // 4 раза в секунду
         }
 
         @Override
@@ -66,7 +66,7 @@ public final class ModEffects {
             if (entity instanceof ServerPlayerEntity player && (player.isCreative() || player.isSpectator())) {
                 return true;
             }
-            float damage = 1.25F * (amplifier + 1);
+            float damage = 1.0F + 0.25F * amplifier; // уровень 0: 2 сердца в сек, уровень 1: 2,5 сердца в сек
             if (entity.getHealth() > damage) {
                 entity.setHealth(entity.getHealth() - damage);
                 world.sendEntityStatus(entity, (byte) 2);
@@ -86,7 +86,7 @@ public final class ModEffects {
         }
     }
 
-    /** Кровоточение: раз в 0,75 сек отнимает (уровень+1) HP напрямую; при 60 тиках уровень 0 = 2 сердца, уровень 2 = 6 сердец. */
+    /** Кровоточение: раз в 0,75 сек отнимает 1 + 0,5*уровень HP напрямую; при 60 тиках уровень 0 = 2 сердца, уровень 1 = 3 сердца. */
     private static class BleedingEffect extends StatusEffect {
         BleedingEffect() {
             super(StatusEffectCategory.HARMFUL, 0x9A1020);
@@ -102,7 +102,7 @@ public final class ModEffects {
             if (entity instanceof ServerPlayerEntity player && (player.isCreative() || player.isSpectator())) {
                 return true;
             }
-            float damage = 1.0F * (amplifier + 1); // уровень 0: 2 сердца за 3 сек, уровень 2: 6 сердец за 3 сек
+            float damage = 1.0F + 0.5F * amplifier; // уровень 0: 2 сердца за 3 сек, уровень 1: 3 сердца за 3 сек
             if (entity.getHealth() > damage) {
                 // «чистый» урон: не зависит ни от брони, ни от зачарований, ни от эффектов
                 entity.setHealth(entity.getHealth() - damage);

@@ -54,7 +54,7 @@ public final class ExecutionerTotem {
     private static final double BUFF_DAMAGE = 5.0;          // +5 к урону
     private static final double BUFF_ATTACK_SPEED = 0.10;   // +10% к скорости атаки
     private static final int BLEED_TICKS = 60;              // кровоточение 3 сек
-    private static final int BLEED_AMPLIFIER = 2;           // уровень 2 = 6 сердец вместо 2
+    private static final int BLEED_AMPLIFIER = 1;           // уровень 1 = 3 сердца за 3 сек (вдвое слабее прежних 6)
     // =======================
 
     private static final Identifier HOLD_SPEED_ID = Identifier.of(MOD_ID, "ex_totem_speed");
